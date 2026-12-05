@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Northstar</title>
+<meta name="description" content="Northstar is a concept smart tooth that logs every bite. This demo replays recorded meals with calories, macros, sodium, sugar and acidity.">
+<meta name="theme-color" content="#040A17">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2l3.2 10.8L30 16l-10.8 3.2L16 30l-3.2-10.8L2 16l10.8-3.2z' fill='%237FD8FF'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="nav">
+  <div class="nav-inner">
+    <a class="brand" href="#top" aria-label="Northstar, back to top">
+      <svg viewBox="0 0 32 32" width="20" height="20" aria-hidden="true"><path d="M16 2l3.2 10.8L30 16l-10.8 3.2L16 30l-3.2-10.8L2 16l10.8-3.2z" fill="var(--primary)"/></svg>
+      Northstar
+    </a>
+    <div class="nav-right">
+      <span class="mode-chip">Replay mode</span>
+      <button class="icon-btn" id="themeBtn" aria-label="Switch to light mode" title="Switch theme">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path id="themeIcon" fill="currentColor" d=""/></svg>
+      </button>
+    </div>
+  </div>
+  <div class="mini" id="mini" hidden>
+    <div class="mini-inner">
+      <button class="play play-sm" id="miniPlay" aria-label="Play meal">
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path id="miniIcon" d="M8 5v14l11-7z" fill="currentColor"/></svg>
+      </button>
+      <span class="sw" id="miniSw"></span>
+      <span class="mini-food" id="miniFood"></span>
+      <span class="mini-time" id="miniTime"></span>
+      <button class="btn mini-report" id="miniReport" hidden>Report</button>
+      <span class="mini-kcal" id="miniKcal"></span>
+    </div>
+    <div class="mini-bar" id="miniTrack" role="slider" tabindex="0" aria-label="Meal progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="mini-rail"><i id="miniFill"></i></div></div>
+  </div>
+</header>
+
+<main class="wrap" id="top">
+  <section class="intro">
+    <p class="kicker">Interactive demo</p>
+    <h1>Every bite, logged as you eat.</h1>
+    <p class="lede"><span class="long">Northstar is a concept sensor crown for a back tooth. It listens to each chew, recognises the food, and logs calories, macros, sodium, sugar and acidity. This demo plays three example meals built from real chewing recordings, or you can bite live on your trackpad.</span><span class="short">A concept sensor crown that logs every bite. Three example meals, built from real chewing recordings.</span></p>
+  </section>
+
+  <div class="modes" role="tablist" aria-label="Demo mode">
+    <button role="tab" id="modeReplay" aria-selected="true" aria-controls="replayView"><b>Replay a meal</b><span>Recorded chewing, start to finish</span></button>
+    <button role="tab" id="modeLive" aria-selected="false" aria-controls="live" tabindex="-1"><b>Try it live</b><span>Bite with your trackpad</span></button>
+  </div>
+
+  <div class="view" id="replayView">
+  <div class="picker-wrap">
+    <div class="picker" role="tablist" aria-label="Choose a meal" id="sessionTabs"></div>
+    <p class="picker-desc" id="pickerDesc"></p>
+  </div>
+
+  <!-- PLAYER -->
+  <section class="card player" id="player" aria-label="Meal replay">
+    <div class="player-top">
+      <button class="play" id="playBtn" aria-label="Play meal">
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path id="playIcon" d="M8 5v14l11-7z" fill="currentColor"/></svg>
+      </button>
+      <div class="now">
+        <div class="label" id="nowLabel">Ready</div>
+        <div class="now-food"><span class="sw" id="nowSw"></span><span id="nowFood"></span></div>
+        <div class="now-state" id="nowState"></div>
+        <div class="now-actions" id="doneActions" hidden><a class="btn" href="#reportCard" id="toReport">View meal report</a></div>
+      </div>
+      <div class="meal-kcal">
+        <div class="label" id="kcalLabel">Eaten so far</div>
+        <div class="big"><span id="kcalTop">0</span><span class="unit">kcal</span></div>
+      </div>
+    </div>
+    <div class="scrub">
+      <div class="track" id="track" role="slider" tabindex="0" aria-label="Meal progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <div class="ticks" id="ticks"></div>
+        <div class="fill" id="fill"></div>
+        <div class="knob" id="knob"></div>
+      </div>
+      <div class="scrub-meta">
+        <span id="clock">--:--</span>
+        <div class="controls">
+          <div class="seg" role="group" aria-label="Playback speed">
+            <button data-speed="1" aria-pressed="true">1×</button><button data-speed="2" aria-pressed="false">2×</button><button data-speed="4" aria-pressed="false">4×</button>
+          </div>
+          <button class="icon-btn" id="muteBtn" aria-label="Mute sound" title="Sound on/off">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path id="muteIcon" fill="currentColor" d=""/></svg>
+          </button>
+        </div>
+        <span id="elapsed">0:00 / 0:00</span>
+      </div>
+      <p class="provenance">Real chewing sounds · portions, bite force and mouth chemistry are estimates for this demo</p>
+    </div>
+  </section>
+
+  <!-- LIVE -->
+  <div class="grid-live">
+    <section class="card area-signal" aria-label="Live signal">
+      <div class="card-head"><h2>Live signal</h2><span class="hint">last 10 seconds</span></div>
+      <div class="scope">
+        <div class="scope-row"><span>Chewing sound</span><span class="hint" id="chewKey"><span class="dot-key" aria-hidden="true"></span> = one chew</span></div>
+        <canvas id="wave" aria-label="Chewing sound waveform"></canvas>
+        <div class="scope-row"><span>Bite force</span><span class="val" id="forceNow">0 N</span></div>
+        <canvas id="force" aria-label="Bite force trace"></canvas>
+      </div>
+      <div class="tiles-head"><span>Mouth readings</span><span class="hint">chemistry is modelled</span></div>
+      <div class="tiles" id="tiles"></div>
+      <button class="more-btn" id="tilesMore" aria-expanded="false">Show all 8 readings</button>
+    </section>
+
+    <section class="card area-recog" aria-label="Food recognition">
+      <div class="card-head"><h2>Food recognition</h2><span class="conf" id="idConf"></span></div>
+      <p class="sub" id="idSub">The model's guesses appear with the first bite.</p>
+      <div id="idBars" class="idbars"></div>
+      <p class="src" id="usdaRef"></p>
+      <details class="id-note" id="idNote" hidden><summary>About these scores</summary><p>This replay uses clips the model got right, and groups bites by the known menu. On new recordings the model names the right food first 54% of the time after 8 bites.</p></details>
+    </section>
+
+    <section class="card area-nutri" aria-label="Nutrition so far">
+      <div class="card-head"><h2 id="nutriTitle">Nutrition so far</h2><span class="hint">% of daily guide</span></div>
+      <div id="macros" class="macros"></div>
+      <p class="nutri-note">Lemon means over a daily limit. Protein and fiber are goals. Sugars have no daily value.</p>
+    </section>
+  </div>
+
+  <!-- TIMELINE -->
+  <section class="card" aria-label="Meal timeline">
+    <div class="card-head wrap-head">
+      <div><h2>Meal timeline</h2><p class="hint" id="tlHint">Every sensor on one clock. Readings draw in as the meal plays.</p></div>
+      <div class="legend" id="foodLegend"></div>
+    </div>
+    <div id="timeline" tabindex="0" aria-label="Meal timeline. Use left and right arrows to inspect, Enter to jump there."></div>
+    <div class="readout" id="readout"></div>
+    <button class="more-btn" id="tracksMore" aria-expanded="false" hidden>Show all tracks</button>
+  </section>
+
+  <!-- LOG + SUMMARY -->
+  <div class="grid-2">
+    <section class="card" aria-label="Bite log">
+      <div class="card-head"><h2>Bite log</h2><span class="hint" id="logCount"></span></div>
+      <ol class="log" id="biteLog"></ol>
+      <button class="more-btn" id="logMore" aria-expanded="false" hidden></button>
+    </section>
+    <section class="card" aria-label="Meal report" id="reportCard">
+      <div class="card-head"><h2>Meal report</h2><span class="hint" id="reportHint">after the meal</span></div>
+      <div class="report-wait" id="reportWait">
+        <div class="so-far" id="soFar"></div>
+        <p>The full report appears when the meal ends: totals, sodium, sugar, enamel risk and chewing.</p>
+        <button class="btn" id="skipEnd">Skip to the end</button>
+      </div>
+      <div id="report" hidden>
+        <div class="summary" id="stats"></div>
+        <ul class="insights" id="insights"></ul>
+      </div>
+    </section>
+  </div>
+
+  <section class="card" aria-label="Foods in this meal">
+    <div class="card-head"><h2>Foods in this meal</h2><span class="hint foods-hint">USDA FoodData Central</span></div>
+    <ul class="foods" id="foodList"></ul>
+  </section>
+
+  </div>
+
+  <!-- LIVE: bite on the trackpad -->
+  <div class="view" id="live" hidden>
+    <section class="card" aria-label="Choose a food">
+      <div class="card-head"><h2><span class="step">1</span>Choose a food</h2><span class="hint">USDA portions</span></div>
+      <div class="food-pick" id="foodPick"></div>
+      <p class="food-facts" id="foodFacts"></p>
+    </section>
+
+    <div class="grid-bite">
+      <section class="card area-pad" aria-label="Bite pad">
+        <div class="card-head"><h2><span class="step">2</span>Bite on the pad</h2><span class="mode-tag" id="inputMode">Simulated pressure</span></div>
+        <div class="pad" id="pad" tabindex="0" role="button" aria-label="Bite pad. Press and hold to chew, or hold Space.">
+          <div class="pad-label" id="padLabel">Press to chew</div>
+          <div class="pad-force"><span id="padN">0</span><small>N</small></div>
+          <div class="gauge" aria-hidden="true">
+            <div class="g-track"><div class="g-band" id="gBand"></div><div class="g-fill" id="gFill"></div></div>
+            <div class="g-marks" id="gMarks" hidden><span id="gClick">click</span><span id="gDeep">deep click</span></div>
+            <div class="g-scale"><span>0</span><span>100</span><span>200 N</span></div>
+            <div class="g-band-label" id="gBandLabel"></div>
+          </div>
+        </div>
+        <div class="cal-row"><p class="pad-raw" id="padRaw" hidden></p><span id="calRow" hidden><button class="btn" id="calBtn" type="button">Calibrate</button></span></div>
+        <p class="pad-help" id="padHelp"></p>
+        <div class="scope-row trace-head"><span>Bite force</span><span class="hint">last 10 seconds · shaded = usual range</span></div>
+        <canvas id="liveTrace" aria-label="Bite force over the last 10 seconds"></canvas>
+      </section>
+
+      <section class="card area-logs" aria-label="What Northstar logs">
+        <div class="card-head"><h2><span class="step">3</span>What Northstar logs</h2><span class="hint">estimates</span></div>
+        <div class="bite-now">
+          <div class="bite-title" id="biteTitle"></div>
+          <div class="segs" id="biteSegs"></div>
+          <p class="feedback" id="biteFeedback"></p>
+          <div class="portion"><span id="portionTxt"></span><span id="portionPct"></span></div>
+          <div class="portion-bar"><i id="portionFill"></i></div>
+        </div>
+        <div class="live-kcal"><span class="label">Eaten so far</span><span class="big"><span id="liveKcal">0</span><span class="unit">kcal</span></span></div>
+        <div class="macros" id="liveMacros"></div>
+        <div class="tiles-head"><span>Mouth readings</span><span class="hint">chemistry is modelled</span></div>
+        <div class="tiles live-tiles" id="liveTiles"></div>
+      </section>
+
+  <section class="card area-log" aria-label="Live bite log">
+      <div class="card-head"><h2>Bite log</h2><span class="hint" id="liveCount"></span></div>
+      <ol class="log" id="liveLog"></ol>
+      <button class="more-btn" id="liveReset" type="button">Start over</button>
+    </section>
+    </div>
+
+
+  </div>
+
+  <!-- HOW -->
+  <section class="card how" aria-label="How Northstar works">
+    <div class="card-head"><h2>How it works</h2></div>
+    <ol class="steps">
+      <li><span class="step-n">1</span><div><b>Listens</b><p>A tiny microphone and pressure film in the crown pick up every bite and chew.</p></div></li>
+      <li><span class="step-n">2</span><div><b>Recognises</b><p>A model trained on real chewing recordings names the food. On average it gets more accurate as it hears more bites.</p></div></li>
+      <li><span class="step-n">3</span><div><b>Logs</b><p>Each bite is matched to a USDA food record, giving calories, macros, sodium and sugar. In this replay the menu is known.</p></div></li>
+    </ol>
+    <div class="model" id="modelCard"></div>
+    <details class="hw">
+      <summary>What's inside the crown</summary>
+      <div class="hw-body">
+        <svg class="tooth" viewBox="0 0 300 330" role="img" aria-label="Cross-section of the Northstar crown with numbered parts">
+          <path d="M96 214 C92 262 88 296 104 318 C114 332 132 322 136 296 L146 236 L156 236 L166 296 C170 322 188 332 198 318 C214 296 210 262 206 214" fill="none" stroke="var(--muted)" stroke-opacity=".5" stroke-width="2"/>
+          <path d="M52 150 C50 92 72 58 104 60 C126 62 134 82 151 82 C168 82 176 62 198 60 C230 58 252 92 250 150 L242 192 C238 208 224 216 208 216 L94 216 C78 216 64 208 60 192 Z" fill="var(--bg2)" stroke="var(--muted)" stroke-width="2"/>
+          <path d="M66 118 C78 78 118 76 151 92 C184 76 224 78 236 118" fill="none" stroke="var(--primary)" stroke-width="5" stroke-linecap="round"/>
+          <g fill="var(--bg)" stroke="var(--muted)" stroke-width="1.5">
+            <rect x="112" y="150" width="22" height="18" rx="3"/><circle cx="232" cy="142" r="6"/>
+            <rect x="56" y="128" width="12" height="40" rx="3"/><rect x="234" y="160" width="12" height="28" rx="3"/>
+            <rect x="136" y="100" width="30" height="12" rx="3"/><rect x="142" y="146" width="56" height="26" rx="4"/>
+            <rect x="92" y="184" width="118" height="12" rx="4"/>
+          </g>
+          <g font-size="11" font-weight="600" text-anchor="middle" fill="var(--bg)" font-family="system-ui,sans-serif">
+            <circle cx="96" cy="70" r="10" fill="var(--text)"/><text x="96" y="74">1</text>
+            <circle cx="123" cy="138" r="10" fill="var(--text)"/><text x="123" y="142">2</text>
+            <circle cx="268" cy="134" r="10" fill="var(--text)"/><text x="268" y="138">3</text>
+            <circle cx="32" cy="148" r="10" fill="var(--text)"/><text x="32" y="152">4</text>
+            <circle cx="268" cy="176" r="10" fill="var(--text)"/><text x="268" y="180">5</text>
+            <circle cx="151" cy="124" r="10" fill="var(--text)"/><text x="151" y="128">6</text>
+            <circle cx="212" cy="140" r="10" fill="var(--text)"/><text x="212" y="144">7</text>
+            <circle cx="72" cy="198" r="10" fill="var(--text)"/><text x="72" y="202">8</text>
+          </g>
+        </svg>
+        <ol class="parts">
+          <li><b>Pressure film</b> bite force and chew count</li>
+          <li><b>Microphone + motion sensor</b> chewing sound and jaw movement</li>
+          <li><b>Temperature sensor</b> hot and cold food</li>
+          <li><b>Acidity and sodium sensors</b> pH and saltiness</li>
+          <li><b>Sugar and alcohol sensors</b> sweetness and ethanol</li>
+          <li><b>Optical window</b> refines portion size</li>
+          <li><b>Chip + Bluetooth</b> sends readings to your phone</li>
+          <li><b>Battery + wireless charging</b> about 3 days per charge</li>
+        </ol>
+      </div>
+    </details>
+  </section>
+
+  <footer class="footer" id="footer"></footer>
+</main>
+
+<audio id="audio" preload="auto"></audio>
+<script src="data/sessions.js"></script>
+<script src="app.js"></script>
+<script src="live.js"></script>
+</body>
+</html>

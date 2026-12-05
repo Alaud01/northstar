@@ -1,0 +1,628 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SmartTooth Live Session</title>
+<style>
+:root{
+  color-scheme: light;
+  --page:#f9f9f9; --surface:#ffffff; --ink:#191919; --ink2:#666666;
+  --grid:#e7e7e7; --axis:#c2c2c2; --border:rgba(11,11,11,.10);
+  --s1:#257de0; --s2:#f47230; --s3:#00b894; --s4:#f2a600; --s5:#ee7fac; --s6:#008a17; --s7:#6a4ce2;
+  --line:#257de0; --critical:#dc3c3d; --good-ink:#006c10; --wash:rgba(37,125,224,.07);
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme: dark;
+    --page:#0b0b0b; --surface:#191919; --ink:#efefef; --ink2:#9c9c9c;
+    --grid:#303030; --axis:#474747; --border:rgba(255,255,255,.10);
+    --s1:#338ced; --s2:#e76624; --s3:#00a888; --s4:#d28e05; --s5:#e24d8b; --s6:#0aac23; --s7:#9887ef;
+    --line:#338ced; --good-ink:#53c556; --wash:rgba(51,140,237,.10);
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme: dark;
+  --page:#0b0b0b; --surface:#191919; --ink:#efefef; --ink2:#9c9c9c;
+  --grid:#303030; --axis:#474747; --border:rgba(255,255,255,.10);
+  --s1:#338ced; --s2:#e76624; --s3:#00a888; --s4:#d28e05; --s5:#e24d8b; --s6:#0aac23; --s7:#9887ef;
+  --line:#338ced; --good-ink:#53c556; --wash:rgba(51,140,237,.10);
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--page);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1180px;margin:0 auto;padding:28px 16px 64px}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:20px}
+h1{font-size:26px;line-height:1.15;margin:0 0 4px;letter-spacing:-.01em}
+h2{font-size:17px;margin:0 0 4px}
+.sub{color:var(--ink2);margin:0}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--ink2);white-space:nowrap}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--critical);display:inline-block}
+.live .dot{animation:pulse 1.2s infinite}
+@keyframes pulse{50%{opacity:.25}}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:18px}
+section{margin-top:28px}
+.sec-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:10px;margin-bottom:12px}
+.controls{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+button{font:inherit;font-size:13px;color:var(--ink);background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:6px 12px;cursor:pointer}
+button:hover{background:var(--wash)}
+button[aria-pressed="true"]{font-weight:700;border-color:var(--ink2)}
+.clock{font-variant-numeric:tabular-nums;font-weight:600;min-width:72px;text-align:right}
+
+.live-grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:14px}
+@media (max-width:860px){.live-grid{grid-template-columns:1fr}}
+.now{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+.now-food{display:flex;align-items:center;gap:10px;font-size:22px;font-weight:700}
+.sw{width:14px;height:14px;border-radius:4px;flex:none;background:var(--axis)}
+.now-meta{color:var(--ink2);font-size:13px;text-align:right}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(122px,1fr));gap:8px}
+.tile{border:1px solid var(--border);border-radius:10px;padding:10px 12px;min-width:0}
+.tile .k{font-size:12px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile .v{font-size:22px;font-weight:700;line-height:1.2;margin-top:2px}
+.tile .u{font-size:12px;font-weight:500;color:var(--ink2);margin-left:3px}
+.tile .n{font-size:11.5px;color:var(--ink2);margin-top:2px;min-height:16px}
+.tile .n.crit{color:var(--critical);font-weight:600}
+.nutri{display:flex;flex-direction:column;gap:12px}
+.kcal{font-size:40px;font-weight:750;line-height:1}
+.kcal small{font-size:15px;font-weight:500;color:var(--ink2);margin-left:4px}
+.mrow{display:grid;grid-template-columns:62px 1fr 60px;gap:8px;align-items:center;font-size:13px}
+.mrow .bar{height:8px;border-radius:4px;background:var(--grid);overflow:hidden}
+.mrow .bar i{display:block;height:100%;border-radius:4px;background:var(--line);width:0}
+.mrow .val{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.log{font-family:var(--mono);font-size:11.5px;line-height:1.6;color:var(--ink2);background:var(--page);border:1px solid var(--border);border-radius:10px;padding:8px 10px;height:186px;overflow:hidden;white-space:pre;}
+.log b{color:var(--ink);font-weight:600}
+.lbl{font-size:12px;font-weight:600;color:var(--ink2);text-transform:uppercase;letter-spacing:.04em;margin-bottom:6px}
+
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px;color:var(--ink2);margin:2px 0 8px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend .sw{width:10px;height:10px;border-radius:3px}
+#timeline{position:relative;touch-action:pan-y;cursor:crosshair}
+#timeline svg{display:block;width:100%}
+.tip{position:absolute;pointer-events:none;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:8px 10px;font-size:12px;box-shadow:0 6px 20px rgba(0,0,0,.12);min-width:180px;display:none;z-index:5}
+.tip .h{font-weight:700;margin-bottom:4px}
+.tip .r{display:flex;justify-content:space-between;gap:14px;color:var(--ink2)}
+.tip .r strong{color:var(--ink);font-variant-numeric:tabular-nums}
+.hint{font-size:12px;color:var(--ink2)}
+
+.stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-bottom:14px}
+.stat{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px 14px}
+.stat .k{font-size:12px;color:var(--ink2)}
+.stat .v{font-size:24px;font-weight:700;margin-top:2px}
+.stat .v small{font-size:13px;color:var(--ink2);font-weight:500;margin-left:3px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+@media (max-width:860px){.two{grid-template-columns:1fr}}
+.tbl-wrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{padding:7px 8px;text-align:right;border-bottom:1px solid var(--grid);white-space:nowrap;font-variant-numeric:tabular-nums}
+th{font-size:12px;color:var(--ink2);font-weight:600}
+th:first-child,td:first-child{text-align:left}
+tfoot td{font-weight:700;border-bottom:0}
+td .fn{display:inline-flex;align-items:center;gap:8px}
+td .fn .sw{width:10px;height:10px;border-radius:3px}
+.stack-row{display:grid;grid-template-columns:110px 1fr 64px;gap:10px;align-items:center;margin:9px 0;font-size:13px}
+.stack{display:flex;gap:2px;height:16px}
+.stack i{display:block;height:100%}
+.stack i:first-child{border-radius:4px 0 0 4px}
+.stack i:last-child{border-radius:0 4px 4px 0}
+.stack i:only-child{border-radius:4px}
+.stack-row .t{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+.hw{display:grid;grid-template-columns:300px minmax(0,1fr);gap:18px;align-items:start}
+@media (max-width:760px){.hw{grid-template-columns:1fr}}
+.tooth svg{width:100%;max-width:300px;display:block;margin:0 auto}
+ol.parts{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}
+ol.parts li{display:grid;grid-template-columns:24px 1fr;gap:8px;border:1px solid var(--border);border-radius:10px;padding:9px 10px;font-size:13px}
+ol.parts .num{width:22px;height:22px;border-radius:50%;background:var(--ink);color:var(--surface);font-size:12px;font-weight:700;display:grid;place-items:center}
+ol.parts b{display:block}
+ol.parts span.d{color:var(--ink2)}
+.pipe{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:14px;font-size:13px}
+.pipe .st{border:1px solid var(--border);border-radius:8px;padding:6px 10px;background:var(--page)}
+.pipe .ar{color:var(--ink2)}
+td.l,th.l{text-align:left;white-space:normal}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>SmartTooth — live meal session</h1>
+      <p class="sub">A sensor crown on the lower-left first molar streaming chew mechanics, oral chemistry and nutrition in real time.</p>
+    </div>
+    <span class="pill" title="All readings on this page are generated by a simulation">Simulated data · Friday team lunch · 36 min</span>
+  </header>
+
+  <!-- LIVE -->
+  <section style="margin-top:0">
+    <div class="sec-head">
+      <div>
+        <h2>Live stream</h2>
+        <p class="sub">Replaying the session from the tooth's BLE feed (1 sample/s, chew events at 200 Hz summarized).</p>
+      </div>
+      <div class="controls">
+        <span class="pill live" id="livePill"><span class="dot"></span><span id="liveTxt">LIVE</span></span>
+        <span class="clock" id="clock">12:31:00</span>
+        <button id="playBtn">Pause</button>
+        <button data-speed="10">10×</button>
+        <button data-speed="30" aria-pressed="true">30×</button>
+        <button data-speed="120">120×</button>
+        <button id="restartBtn">Restart</button>
+      </div>
+    </div>
+    <div class="live-grid">
+      <div class="card">
+        <div class="now">
+          <div>
+            <div class="lbl">Detected food</div>
+            <div class="now-food"><span class="sw" id="nowSw"></span><span id="nowFood">—</span></div>
+          </div>
+          <div class="now-meta"><div id="nowAct">waiting</div><div id="nowConf"></div></div>
+        </div>
+        <div class="tiles" id="tiles"></div>
+      </div>
+      <div class="card nutri">
+        <div>
+          <div class="lbl">Intake so far</div>
+          <div class="kcal"><span id="kcal">0</span><small>kcal</small></div>
+        </div>
+        <div id="macros"></div>
+        <div>
+          <div class="lbl">Raw packets</div>
+          <div class="log" id="log"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TIMELINE -->
+  <section>
+    <div class="sec-head">
+      <div>
+        <h2>Sensor timeline</h2>
+        <p class="sub">Every channel on one shared clock. Hover for exact readings; click to jump the replay.</p>
+      </div>
+    </div>
+    <div class="card">
+      <div class="legend" id="foodLegend"></div>
+      <div id="timeline"><div class="tip" id="tip"></div></div>
+    </div>
+  </section>
+
+  <!-- SUMMARY -->
+  <section>
+    <div class="sec-head"><div><h2>Meal summary</h2><p class="sub">What the tooth logged for the whole session.</p></div></div>
+    <div class="stats" id="stats"></div>
+    <div class="two">
+      <div class="card">
+        <h2 style="font-size:15px">Energy by food and source</h2>
+        <div class="legend" id="macroLegend"></div>
+        <div id="stackChart"></div>
+      </div>
+      <div class="card tbl-wrap">
+        <h2 style="font-size:15px;margin-bottom:8px">Per-food breakdown</h2>
+        <table id="foodTable"></table>
+      </div>
+    </div>
+  </section>
+
+  <!-- HARDWARE -->
+  <section>
+    <div class="sec-head"><div><h2>What's inside the tooth</h2><p class="sub">A zirconia crown cemented over a prepared molar, with the sensors sitting in the chewing surface and side walls.</p></div></div>
+    <div class="card">
+      <div class="hw">
+        <div class="tooth">
+          <svg viewBox="0 0 300 360" role="img" aria-label="Cross-section of the SmartTooth crown with numbered components">
+            <!-- roots -->
+            <path d="M96 214 C92 262 88 300 104 334 C114 352 132 340 136 306 L146 236 L156 236 L166 306 C170 340 188 352 198 334 C214 300 210 262 206 214" fill="none" stroke="var(--axis)" stroke-width="2"/>
+            <!-- crown -->
+            <path d="M52 150 C50 92 72 58 104 60 C126 62 134 82 151 82 C168 82 176 62 198 60 C230 58 252 92 250 150 L242 192 C238 208 224 216 208 216 L94 216 C78 216 64 208 60 192 Z" fill="var(--wash)" stroke="var(--ink2)" stroke-width="2"/>
+            <!-- 1 pressure film on cusps -->
+            <path d="M66 118 C78 78 118 76 151 92 C184 76 224 78 236 118" fill="none" stroke="var(--s1)" stroke-width="5" stroke-linecap="round"/>
+            <!-- 2 IMU -->
+            <rect x="112" y="150" width="22" height="18" rx="3" fill="var(--surface)" stroke="var(--ink2)" stroke-width="1.5"/>
+            <!-- 3 thermistor -->
+            <circle cx="232" cy="142" r="6" fill="var(--surface)" stroke="var(--ink2)" stroke-width="1.5"/>
+            <!-- 4 ISE / 5 enzyme on side wall -->
+            <rect x="56" y="128" width="12" height="40" rx="3" fill="var(--surface)" stroke="var(--ink2)" stroke-width="1.5"/>
+            <rect x="234" y="160" width="12" height="28" rx="3" fill="var(--surface)" stroke="var(--ink2)" stroke-width="1.5"/>
+            <!-- 6 NIR window -->
+            <rect x="136" y="100" width="30" height="12" rx="3" fill="var(--surface)" stroke="var(--ink2)" stroke-width="1.5"/>
+            <!-- 7 MCU -->
+            <rect x="142" y="146" width="56" height="26" rx="4" fill="var(--surface)" stroke="var(--ink2)" stroke-width="1.5"/>
+            <!-- 8 battery + coil -->
+            <rect x="92" y="184" width="118" height="12" rx="4" fill="var(--surface)" stroke="var(--ink2)" stroke-width="1.5"/>
+            <ellipse cx="151" cy="204" rx="74" ry="6" fill="none" stroke="var(--ink2)" stroke-width="1.2" stroke-dasharray="3 3"/>
+            <!-- number badges -->
+            <g font-size="11" font-weight="700" text-anchor="middle" fill="var(--surface)">
+              <circle cx="96" cy="70" r="10" fill="var(--ink)"/><text x="96" y="74">1</text>
+              <circle cx="123" cy="138" r="10" fill="var(--ink)"/><text x="123" y="142">2</text>
+              <circle cx="268" cy="134" r="10" fill="var(--ink)"/><text x="268" y="138">3</text>
+              <circle cx="32" cy="148" r="10" fill="var(--ink)"/><text x="32" y="152">4</text>
+              <circle cx="268" cy="176" r="10" fill="var(--ink)"/><text x="268" y="180">5</text>
+              <circle cx="151" cy="124" r="10" fill="var(--ink)"/><text x="151" y="128">6</text>
+              <circle cx="212" cy="140" r="10" fill="var(--ink)"/><text x="212" y="144">7</text>
+              <circle cx="72" cy="198" r="10" fill="var(--ink)"/><text x="72" y="202">8</text>
+              <circle cx="232" cy="226" r="10" fill="var(--ink)"/><text x="232" y="230">9</text>
+            </g>
+            <text x="151" y="352" text-anchor="middle" font-size="11" fill="var(--ink2)">natural root (unchanged)</text>
+          </svg>
+        </div>
+        <div>
+          <ol class="parts">
+            <li><span class="num">1</span><div><b>Occlusal pressure film</b><span class="d">Piezoresistive array across the cusps — bite force, food hardness, bite & chew count.</span></div></li>
+            <li><span class="num">2</span><div><b>6-axis IMU</b><span class="d">Jaw motion — chew rhythm, swallows, meal start/stop.</span></div></li>
+            <li><span class="num">3</span><div><b>Thermistor</b><span class="d">Food & drink temperature at the cheek-side wall.</span></div></li>
+            <li><span class="num">4</span><div><b>Ion-selective electrode array</b><span class="d">pH and Na⁺ (salt), plus K⁺ and Ca²⁺ channels.</span></div></li>
+            <li><span class="num">5</span><div><b>Enzyme electrodes</b><span class="d">Glucose oxidase (sugar) and alcohol oxidase (ethanol).</span></div></li>
+            <li><span class="num">6</span><div><b>NIR micro-spectrometer + bio-impedance</b><span class="d">Reads the food bolus — fat, protein, carbohydrate and water content → calories.</span></div></li>
+            <li><span class="num">7</span><div><b>MCU + BLE radio</b><span class="d">nRF54-class SoC — sampling, on-tooth event detection, encrypted BLE stream.</span></div></li>
+            <li><span class="num">8</span><div><b>Thin-film battery</b><span class="d">Solid-state Li cell, ~3 days per charge.</span></div></li>
+            <li><span class="num">9</span><div><b>Charging coil + crown shell</b><span class="d">Qi-style inductive charging through a night-guard dock; zirconia shell with parylene-sealed sampling ports.</span></div></li>
+          </ol>
+          <div class="pipe">
+            <span class="st">Tooth sensors</span><span class="ar">→</span>
+            <span class="st">On-tooth MCU</span><span class="ar">→</span>
+            <span class="st">BLE to phone</span><span class="ar">→</span>
+            <span class="st">Food-ID + nutrition model</span><span class="ar">→</span>
+            <span class="st">App · Apple Health / Google Fit</span>
+          </div>
+        </div>
+      </div>
+      <h2 style="font-size:15px;margin:22px 0 8px">Readings captured</h2>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th class="l">Reading</th><th class="l">How</th><th>Sample rate</th><th>Unit</th></tr></thead>
+          <tbody>
+            <tr><td class="l"><b>Bite count, chew count, meal timing & duration</b></td><td class="l">IMU + strain/pressure film</td><td>200 Hz</td><td>events</td></tr>
+            <tr><td class="l"><b>Bite force / food hardness</b></td><td class="l">Piezoresistive pressure film</td><td>200 Hz</td><td>N</td></tr>
+            <tr><td class="l"><b>Temperature</b></td><td class="l">Thermistor</td><td>10 Hz</td><td>°C</td></tr>
+            <tr><td class="l"><b>pH</b> (acidity, enamel-erosion time)</td><td class="l">pH electrode (ISE)</td><td>2 Hz</td><td>pH</td></tr>
+            <tr><td class="l"><b>Sodium / salt</b></td><td class="l">Na⁺ ion-selective electrode</td><td>2 Hz</td><td>mmol/L → mg</td></tr>
+            <tr><td class="l"><b>Sugar / glucose</b></td><td class="l">Glucose-oxidase enzyme electrode</td><td>2 Hz</td><td>mmol/L → g</td></tr>
+            <tr><td class="l"><b>Alcohol</b></td><td class="l">Alcohol-oxidase enzyme electrode</td><td>2 Hz</td><td>% v/v → g</td></tr>
+            <tr><td class="l"><b>Fat, protein, carbs, total calories</b></td><td class="l">NIR spectroscopy + bio-impedance of the bolus, fused with chew signature in the food model</td><td>per bite</td><td>g, kcal</td></tr>
+            <tr><td class="l"><b>Food identity</b></td><td class="l">Fusion of all channels → classifier on phone</td><td>per bite</td><td>label + confidence</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+(() => {
+// ---------- seeded RNG ----------
+let seed = 20261205;
+const R = () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const rand = (a, b) => a + (b - a) * R();
+const ri = (a, b) => Math.round(rand(a, b));
+const gauss = () => (R() + R() + R() - 1.5) / 1.5;
+
+// ---------- scenario ----------
+const T = 2200;               // seconds
+const START = 12 * 3600 + 31 * 60;
+const FOODS = {
+  latte:  {name:'Iced latte',   slot:1, kind:'drink', sips:[5,45,100,150,1700], dur:5, temp:6,  pH:6.3, na:25,  glu:55,  P:7,   C:28, F:6,   A:0,  sugar:24,  sodium:110},
+  salad:  {name:'Caesar salad', slot:2, kind:'solid', start:180, end:560,  force:95,  chews:[18,26], gap:[5,10], temp:9,  pH:4.7, na:95,  glu:6,  P:9,   C:14, F:27,  A:0,  sugar:3,   sodium:620},
+  cola:   {name:'Cola',         slot:3, kind:'drink', sips:[590,690,800,905,1010,1100], dur:4, temp:4, pH:2.5, na:6, glu:300, P:0, C:35, F:0, A:0, sugar:35, sodium:15},
+  burger: {name:'Cheeseburger', slot:4, kind:'solid', start:600, end:1030, force:72,  chews:[20,30], gap:[6,12], temp:52, pH:5.9, na:140, glu:18, P:30,  C:40, F:29,  A:0,  sugar:8,   sodium:1050},
+  fries:  {name:'Fries',        slot:5, kind:'solid', start:1040,end:1310, force:58,  chews:[10,16], gap:[4,9],  temp:57, pH:6.1, na:165, glu:3,  P:4,   C:48, F:17,  A:0,  sugar:0.3, sodium:290},
+  beer:   {name:'Lager',        slot:6, kind:'drink', sips:[1330,1400,1470,1545,1620,1760,1830], dur:5, temp:5, pH:4.2, na:6, glu:8, eth:4.8, P:1.6, C:13, F:0, A:14, sugar:0, sodium:14},
+  apple:  {name:'Apple',        slot:7, kind:'solid', start:1880,end:2140, force:150, chews:[22,32], gap:[5,10], temp:15, pH:3.6, na:4,   glu:85, P:0.5, C:25, F:0.3, A:0,  sugar:19,  sodium:2},
+};
+const KEYS = Object.keys(FOODS);
+for (const k of KEYS) { const f = FOODS[k]; f.key = k; f.kcal = 4*f.P + 4*f.C + 9*f.F + 7*f.A; f.color = `var(--s${f.slot})`; }
+
+// sip lookup
+const sipAt = new Array(T).fill(null), sipStart = new Array(T).fill(false);
+for (const k of KEYS) { const f = FOODS[k]; if (f.kind !== 'drink') continue;
+  for (const s of f.sips) { sipStart[s] = true; for (let i = 0; i < f.dur; i++) sipAt[s + i] = k; } }
+const solidAt = t => KEYS.find(k => FOODS[k].kind === 'solid' && t >= FOODS[k].start && t < FOODS[k].end) || null;
+
+// ---------- generate per-second rows ----------
+const rows = [];
+let st = {food:null, left:0, n:0, next:0};
+for (let t = 0; t < T; t++) {
+  const r = {t, food:null, label:null, act:'idle', bite:0, chews:0, sip:0, force:rand(0,2.5)};
+  const d = sipAt[t], s = solidAt(t);
+  if (d) {
+    r.food = d; r.label = d; r.act = 'sipping'; r.sip = sipStart[t] ? 1 : 0; r.force = rand(4, 10);
+  } else if (s) {
+    const f = FOODS[s]; r.label = s;
+    if (st.food !== s) st = {food:s, left:0, n:0, next:t};
+    if (st.left > 0) {
+      const c = Math.min(st.left, t % 2 ? 1 : 2); st.left -= c;
+      r.chews = c; r.food = s; r.act = 'chewing';
+      r.force = f.force * (0.5 + 0.5 * (st.left / st.n)) * rand(0.88, 1.1);
+      if (st.left === 0) { st.next = t + ri(...f.gap); r.act = 'swallow'; }
+    } else if (t >= st.next && t < f.end - 8) {
+      r.bite = 1; r.food = s; r.act = 'biting';
+      st.n = ri(...f.chews); st.left = st.n;
+      r.force = f.force * rand(1.15, 1.4);
+    } else { r.act = 'pause'; }
+  }
+  rows.push(r);
+}
+
+// nutrient attribution: share each food's totals over its bites / sips
+const evCount = {}; KEYS.forEach(k => evCount[k] = 0);
+rows.forEach(r => { if (r.bite || r.sip) evCount[r.food]++; });
+const cum = {kcal:0, P:0, C:0, F:0, A:0, sugar:0, sodium:0, bites:0, sips:0, chews:0, acid:0};
+const perFood = {}; KEYS.forEach(k => perFood[k] = {events:0, chews:0, peak:0, first:null, last:null, tempSum:0, tempN:0, minPH:9});
+
+// ---------- chemistry / temperature signals ----------
+const base = {temp:35.6, pH:7.05, na:9, glu:0.15, eth:0};
+const tauIn = {temp:2.5, pH:4, na:4, glu:3, eth:2};
+const tauOut = {temp:14, pH:85, na:38, glu:45, eth:24};
+const sig = {...base};
+for (const r of rows) {
+  const f = r.food ? FOODS[r.food] : null;
+  for (const k of ['temp','pH','na','glu','eth']) {
+    const has = f && f[k] !== undefined;
+    const target = has ? f[k] : base[k];
+    const tau = has ? tauIn[k] : tauOut[k];
+    sig[k] += (target - sig[k]) * (1 - Math.exp(-1 / tau));
+  }
+  r.temp = sig.temp + gauss() * 0.08;
+  r.pH = sig.pH + gauss() * 0.02;
+  r.na = Math.max(0, sig.na + gauss() * 0.6);
+  r.glu = Math.max(0, sig.glu + gauss() * 0.3);
+  r.eth = Math.max(0, sig.eth + gauss() * 0.004);
+  r.force = Math.max(0, r.force);
+
+  if (r.bite || r.sip) {
+    const F = FOODS[r.food], n = evCount[r.food];
+    for (const k of ['kcal','P','C','F','A','sugar','sodium']) cum[k] += F[k] / n;
+    if (r.bite) cum.bites++; else cum.sips++;
+    perFood[r.food].events++;
+  }
+  cum.chews += r.chews;
+  if (r.pH < 5.5) cum.acid++;
+  if (r.label) {
+    const p = perFood[r.label];
+    if (p.first === null) p.first = r.t; p.last = r.t;
+    if (r.food) { p.chews += r.chews; p.peak = Math.max(p.peak, r.force); p.tempSum += r.temp; p.tempN++; p.minPH = Math.min(p.minPH, r.pH); }
+  }
+  Object.assign(r, {kcal:cum.kcal, P:cum.P, C:cum.C, Fg:cum.F, A:cum.A, sugar:cum.sugar, sodium:cum.sodium, bites:cum.bites, sips:cum.sips, chewsCum:cum.chews, acid:cum.acid});
+  // classifier confidence
+  r.conf = r.food ? Math.min(99.4, 93 + rand(0, 6)) : null;
+}
+
+// ---------- helpers ----------
+const $ = id => document.getElementById(id);
+const clockStr = t => { const s = START + Math.round(t); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return `${h}:${String(m).padStart(2,'0')}:${String(x).padStart(2,'0')}`; };
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+const fmt1 = v => v.toFixed(1), fmt0 = v => Math.round(v).toLocaleString(), fmt2 = v => v.toFixed(2);
+
+// ---------- legends ----------
+const fl = $('foodLegend');
+KEYS.forEach(k => { const s = el('span'); const sw = el('i', 'sw'); sw.style.background = FOODS[k].color; s.append(sw, FOODS[k].name + (FOODS[k].kind === 'drink' ? ' (sips)' : '')); fl.append(s); });
+
+// ---------- live tiles ----------
+const TILES = [
+  {id:'bites', k:'Bites / sips', u:'', f:r => `${r.bites} / ${r.sips}`},
+  {id:'chews', k:'Chews', u:'', f:r => fmt0(r.chewsCum)},
+  {id:'rate',  k:'Chew rate', u:'/min', f:(r,i) => { let c = 0; for (let j = Math.max(0, i - 59); j <= i; j++) c += rows[j].chews; return c; }},
+  {id:'force', k:'Bite force', u:'N', f:r => fmt0(r.force), n:r => r.food && FOODS[r.food].kind === 'solid' ? hardness(r.food) : ''},
+  {id:'temp',  k:'Temperature', u:'°C', f:r => fmt1(r.temp), n:r => r.temp > 45 ? 'hot food' : r.temp < 20 ? 'cold intake' : 'body temp'},
+  {id:'pH',    k:'pH', u:'', f:r => fmt2(r.pH), n:r => r.pH < 5.5 ? '▼ below 5.5 · enamel softening' : r.pH < 6.5 ? 'mildly acidic' : 'neutral', crit:r => r.pH < 5.5},
+  {id:'na',    k:'Sodium', u:'mmol/L', f:r => fmt0(r.na), n:r => `${fmt0(r.sodium)} mg total`},
+  {id:'glu',   k:'Glucose', u:'mmol/L', f:r => fmt1(r.glu), n:r => `${fmt1(r.sugar)} g sugar total`},
+  {id:'eth',   k:'Alcohol', u:'% v/v', f:r => fmt2(r.eth), n:r => `${fmt1(r.A)} g ethanol total`},
+];
+function hardness(k){ const f = FOODS[k].force; return f > 120 ? 'hard / crisp' : f > 85 ? 'crunchy' : f > 65 ? 'medium' : 'soft'; }
+const tileEls = {};
+TILES.forEach(d => {
+  const t = el('div', 'tile'); const k = el('div', 'k', d.k); const v = el('div', 'v'); const vs = el('span'); const u = el('span', 'u', d.u); v.append(vs, u); const n = el('div', 'n');
+  t.append(k, v, n); $('tiles').append(t); tileEls[d.id] = {vs, n};
+});
+const MACROS = [
+  {k:'P', name:'Protein', target:50, unit:'g'},
+  {k:'C', name:'Carbs', target:275, unit:'g'},
+  {k:'Fg', name:'Fat', target:78, unit:'g'},
+  {k:'sugar', name:'Sugar', target:50, unit:'g'},
+  {k:'sodium', name:'Sodium', target:2300, unit:'mg'},
+];
+const macroEls = {};
+MACROS.forEach(m => {
+  const row = el('div', 'mrow'); const n = el('span', '', m.name); const bar = el('div', 'bar'); const fill = el('i'); bar.append(fill); const v = el('span', 'val');
+  row.append(n, bar, v); row.title = `Share of daily reference: ${m.target} ${m.unit}`; $('macros').append(row); macroEls[m.k] = {fill, v};
+});
+
+function updateLive(i) {
+  const r = rows[i];
+  $('clock').textContent = clockStr(r.t);
+  const lab = r.label ? FOODS[r.label] : null;
+  $('nowFood').textContent = lab ? lab.name : 'Mouth idle';
+  $('nowSw').style.background = lab ? lab.color : 'var(--axis)';
+  $('nowAct').textContent = {sipping:'sipping', chewing:'chewing', biting:'bite detected', swallow:'swallow', pause:'between bites', idle:'resting'}[r.act];
+  $('nowConf').textContent = r.conf ? `ID confidence ${r.conf.toFixed(1)}%` : '';
+  TILES.forEach(d => {
+    tileEls[d.id].vs.textContent = d.f(r, i);
+    const note = d.n ? d.n(r) : ''; tileEls[d.id].n.textContent = note;
+    tileEls[d.id].n.className = 'n' + (d.crit && d.crit(r) ? ' crit' : '');
+  });
+  $('kcal').textContent = fmt0(r.kcal);
+  MACROS.forEach(m => { const v = r[m.k]; macroEls[m.k].fill.style.width = Math.min(100, v / m.target * 100) + '%'; macroEls[m.k].v.textContent = (m.unit === 'mg' ? fmt0(v) : fmt1(v)) + ' ' + m.unit; });
+}
+
+// packet log
+const logLines = [];
+function packet(r) {
+  return `{"t":"${clockStr(r.t)}","bite":${r.bite},"chew":${r.chews},"sip":${r.sip},"F":${r.force.toFixed(1)},"T":${r.temp.toFixed(1)},"pH":${r.pH.toFixed(2)},"Na":${r.na.toFixed(0)},"Glu":${r.glu.toFixed(1)},"EtOH":${r.eth.toFixed(2)}}`;
+}
+function pushLog(from, to) {
+  for (let j = Math.max(from, to - 9); j <= to; j++) logLines.push(packet(rows[j]));
+  while (logLines.length > 9) logLines.shift();
+  $('log').textContent = logLines.join('\n');
+}
+
+// ---------- timeline chart ----------
+const STRIPS = [
+  {key:'force', label:'Bite force', unit:'N', dom:[0,220], ticks:[0,100,200], f:fmt0, agg:'max'},
+  {key:'temp',  label:'Temperature', unit:'°C', dom:[0,60], ticks:[0,30,60], f:fmt1},
+  {key:'pH',    label:'pH', unit:'', dom:[2,8], ticks:[2,5,8], f:fmt2, ref:5.5, refLabel:'5.5 enamel threshold'},
+  {key:'na',    label:'Sodium', unit:'mmol/L', dom:[0,180], ticks:[0,90,180], f:fmt0},
+  {key:'glu',   label:'Glucose', unit:'mmol/L', dom:[0,320], ticks:[0,150,300], f:fmt1},
+  {key:'eth',   label:'Alcohol', unit:'% v/v', dom:[0,5], ticks:[0,2.5,5], f:fmt2},
+  {key:'kcal',  label:'Energy, cumulative', unit:'kcal', dom:[0,2000], ticks:[0,1000,2000], f:fmt0},
+];
+const tl = $('timeline'), tip = $('tip');
+const G = {ml:44, mr:14, top:6, bandH:22, stripH:56, gap:36, axisH:24};
+let hoverT = null, ph = 0;
+
+function geom() {
+  const W = Math.max(320, tl.clientWidth);
+  const pw = W - G.ml - G.mr;
+  const H = G.top + G.bandH + G.gap + STRIPS.length * (G.stripH + G.gap) - G.gap + G.axisH;
+  return {W, pw, H, x: t => G.ml + pw * t / (T - 1)};
+}
+function stripY(i) { return G.top + G.bandH + G.gap + i * (G.stripH + G.gap); }
+
+function renderTimeline() {
+  const {W, pw, H, x} = geom();
+  const upto = Math.min(T - 1, Math.floor(ph));
+  const p = [];
+  p.push(`<svg viewBox="0 0 ${W} ${H}" height="${H}" xmlns="http://www.w3.org/2000/svg" font-family="system-ui,-apple-system,Segoe UI,sans-serif">`);
+  // food band
+  const by = G.top;
+  p.push(`<rect x="${G.ml}" y="${by}" width="${pw}" height="${G.bandH}" rx="4" fill="var(--grid)" opacity=".5"/>`);
+  for (const k of KEYS) { const f = FOODS[k]; if (f.kind !== 'solid' || f.start > upto) continue;
+    const xs = x(f.start) + 1, xe = x(Math.min(f.end, upto)) - 1; if (xe > xs) p.push(`<rect x="${xs}" y="${by}" width="${xe - xs}" height="${G.bandH}" rx="4" fill="${f.color}"/>`); }
+  for (const k of KEYS) { const f = FOODS[k]; if (f.kind !== 'drink') continue;
+    for (const s of f.sips) { if (s > upto) continue; const xs = x(s), w = Math.max(5, x(s + f.dur) - xs);
+      p.push(`<rect x="${xs - 1}" y="${by - 1}" width="${w + 2}" height="${G.bandH + 2}" rx="3" fill="${f.color}" stroke="var(--surface)" stroke-width="2"/>`); } }
+  p.push(`<text x="${G.ml - 8}" y="${by + 15}" text-anchor="end" font-size="11" fill="var(--ink2)">Food</text>`);
+
+  const step = Math.max(1, Math.floor(T / pw));
+  STRIPS.forEach((s, i) => {
+    const y0 = stripY(i), y1 = y0 + G.stripH;
+    const sy = v => y1 - (Math.min(Math.max(v, s.dom[0]), s.dom[1]) - s.dom[0]) / (s.dom[1] - s.dom[0]) * G.stripH;
+    const cur = rows[hoverT !== null && hoverT <= upto ? hoverT : upto][s.key];
+    p.push(`<text x="${G.ml}" y="${y0 - 12}" font-size="12.5" font-weight="650" fill="var(--ink)">${s.label}</text>`);
+    p.push(`<text x="${G.ml + pw}" y="${y0 - 12}" text-anchor="end" font-size="12.5" font-weight="650" fill="var(--ink)" style="font-variant-numeric:tabular-nums">${s.f(cur)}<tspan fill="var(--ink2)" font-weight="400"> ${s.unit}</tspan></text>`);
+    for (const tk of s.ticks) {
+      const yy = sy(tk);
+      p.push(`<line x1="${G.ml}" x2="${G.ml + pw}" y1="${yy}" y2="${yy}" stroke="${tk === s.dom[0] ? 'var(--axis)' : 'var(--grid)'}" stroke-width="1"/>`);
+      p.push(`<text x="${G.ml - 8}" y="${yy + 4}" text-anchor="end" font-size="10.5" fill="var(--ink2)" style="font-variant-numeric:tabular-nums">${tk}</text>`);
+    }
+    if (s.ref !== undefined) {
+      const yy = sy(s.ref);
+      p.push(`<line x1="${G.ml}" x2="${G.ml + pw}" y1="${yy}" y2="${yy}" stroke="var(--critical)" stroke-width="1" stroke-dasharray="4 4" opacity=".8"/>`);
+      p.push(`<text x="${G.ml + 4}" y="${yy - 4}" font-size="10.5" fill="var(--ink2)">${s.refLabel}</text>`);
+    }
+    let d = '';
+    for (let t = 0; t <= upto; t += step) {
+      let v = rows[t][s.key];
+      if (s.agg === 'max') for (let j = t + 1; j < Math.min(t + step, upto + 1); j++) v = Math.max(v, rows[j][s.key]);
+      d += (d ? 'L' : 'M') + x(t).toFixed(1) + ' ' + sy(v).toFixed(1);
+    }
+    if (d) p.push(`<path d="${d}" fill="none" stroke="var(--line)" stroke-width="${s.agg === 'max' ? 1.2 : 2}" stroke-linejoin="round" stroke-linecap="round"/>`);
+  });
+  // x axis
+  const ay = stripY(STRIPS.length - 1) + G.stripH + 16;
+  for (let t = 240; t < T; t += 300) p.push(`<text x="${x(t)}" y="${ay}" text-anchor="middle" font-size="10.5" fill="var(--ink2)">${clockStr(t).slice(0, -3)}</text>`);
+  // playhead
+  const px = x(upto);
+  p.push(`<line x1="${px}" x2="${px}" y1="${G.top}" y2="${ay - 12}" stroke="var(--ink)" stroke-width="1" opacity=".55"/>`);
+  // hover
+  if (hoverT !== null && hoverT <= upto) {
+    const hx = x(hoverT);
+    p.push(`<line x1="${hx}" x2="${hx}" y1="${G.top}" y2="${ay - 12}" stroke="var(--ink2)" stroke-width="1"/>`);
+    STRIPS.forEach((s, i) => { const y0 = stripY(i), y1 = y0 + G.stripH;
+      const v = rows[hoverT][s.key]; const yy = y1 - (Math.min(Math.max(v, s.dom[0]), s.dom[1]) - s.dom[0]) / (s.dom[1] - s.dom[0]) * G.stripH;
+      p.push(`<circle cx="${hx}" cy="${yy}" r="4.5" fill="var(--line)" stroke="var(--surface)" stroke-width="2"/>`); });
+  }
+  p.push('</svg>');
+  const old = tl.querySelector('svg'); const tmp = document.createElement('div'); tmp.innerHTML = p.join('');
+  if (old) old.replaceWith(tmp.firstChild); else tl.prepend(tmp.firstChild);
+}
+
+function showTip(clientX, clientY) {
+  if (hoverT === null || hoverT > Math.floor(ph)) { tip.style.display = 'none'; return; }
+  const r = rows[hoverT];
+  tip.replaceChildren();
+  const h = el('div', 'h', clockStr(r.t) + ' · ' + (r.label ? FOODS[r.label].name : 'Mouth idle')); tip.append(h);
+  STRIPS.forEach(s => { const row = el('div', 'r'); row.append(el('span', '', s.label)); const st = el('strong', '', s.f(r[s.key]) + (s.unit ? ' ' + s.unit : '')); row.append(st); tip.append(row); });
+  tip.style.display = 'block';
+  const rect = tl.getBoundingClientRect();
+  let left = clientX - rect.left + 14; const tw = tip.offsetWidth;
+  if (left + tw > rect.width) left = clientX - rect.left - tw - 14;
+  tip.style.left = Math.max(0, left) + 'px';
+  tip.style.top = Math.max(0, Math.min(clientY - rect.top - 40, rect.height - tip.offsetHeight)) + 'px';
+}
+function tAt(clientX) { const {pw} = geom(); const rect = tl.getBoundingClientRect(); return Math.round((clientX - rect.left - G.ml) / pw * (T - 1)); }
+tl.addEventListener('pointermove', e => { const t = tAt(e.clientX); hoverT = t >= 0 && t < T ? t : null; renderTimeline(); showTip(e.clientX, e.clientY); });
+tl.addEventListener('pointerleave', () => { hoverT = null; tip.style.display = 'none'; renderTimeline(); });
+tl.addEventListener('click', e => { const t = tAt(e.clientX); if (t >= 0 && t < T) { seek(t); } });
+
+// ---------- playback ----------
+let speed = 30, playing = true, last = performance.now(), lastI = -1;
+function seek(t) { ph = t; lastI = -1; logLines.length = 0; frame(true); }
+function frame(force) {
+  const i = Math.min(T - 1, Math.floor(ph));
+  if (i !== lastI || force) {
+    pushLog(lastI < 0 ? i : lastI + 1, i);
+    updateLive(i); renderTimeline(); lastI = i;
+  }
+  const done = ph >= T - 1;
+  $('liveTxt').textContent = done ? 'SESSION ENDED' : playing ? 'LIVE' : 'PAUSED';
+  $('livePill').classList.toggle('live', playing && !done);
+}
+function loop(now) {
+  const dt = (now - last) / 1000; last = now;
+  if (playing && ph < T - 1) { ph = Math.min(T - 1, ph + dt * speed); frame(); }
+  requestAnimationFrame(loop);
+}
+$('playBtn').onclick = () => { if (ph >= T - 1) ph = 0; playing = !playing; $('playBtn').textContent = playing ? 'Pause' : 'Play'; frame(true); };
+$('restartBtn').onclick = () => { playing = true; $('playBtn').textContent = 'Pause'; seek(0); };
+document.querySelectorAll('[data-speed]').forEach(b => b.onclick = () => {
+  speed = +b.dataset.speed; document.querySelectorAll('[data-speed]').forEach(x => x.setAttribute('aria-pressed', x === b));
+});
+window.addEventListener('resize', () => renderTimeline());
+
+// ---------- summary ----------
+const end = rows[T - 1];
+const STATS = [
+  ['Energy', fmt0(end.kcal), 'kcal'], ['Meal duration', '36:40', 'min'], ['Bites / sips', `${end.bites} / ${end.sips}`, ''],
+  ['Chews', fmt0(end.chewsCum), ''], ['Chews per bite', (end.chewsCum / end.bites).toFixed(1), ''],
+  ['Time below pH 5.5', `${Math.floor(end.acid / 60)}:${String(end.acid % 60).padStart(2, '0')}`, 'min'],
+  ['Sodium', fmt0(end.sodium), 'mg'], ['Sugar', fmt1(end.sugar), 'g'], ['Alcohol', fmt1(end.A), 'g'],
+];
+STATS.forEach(([k, v, u]) => { const s = el('div', 'stat'); s.append(el('div', 'k', k)); const vv = el('div', 'v', v); if (u) vv.append(el('small', '', u)); s.append(vv); $('stats').append(s); });
+
+// stacked energy bars
+const MS = [{k:'P', name:'Protein', m:4, slot:1}, {k:'C', name:'Carbs', m:4, slot:2}, {k:'F', name:'Fat', m:9, slot:3}, {k:'A', name:'Alcohol', m:7, slot:4}];
+MS.forEach(m => { const s = el('span'); const sw = el('i', 'sw'); sw.style.background = `var(--s${m.slot})`; s.append(sw, m.name); $('macroLegend').append(s); });
+const maxK = Math.max(...KEYS.map(k => FOODS[k].kcal));
+KEYS.forEach(k => {
+  const f = FOODS[k]; const row = el('div', 'stack-row'); row.append(el('span', '', f.name));
+  const wrap = el('div'); const bar = el('div', 'stack'); bar.style.width = (f.kcal / maxK * 100) + '%';
+  MS.forEach(m => { const kc = f[m.k] * m.m; if (kc < 1) return; const seg = el('i'); seg.style.flex = String(kc); seg.style.background = `var(--s${m.slot})`;
+    seg.title = `${f.name} · ${m.name}: ${fmt0(kc)} kcal (${fmt1(f[m.k])} g)`; bar.append(seg); });
+  wrap.append(bar); row.append(wrap, el('span', 't', fmt0(f.kcal) + ' kcal')); $('stackChart').append(row);
+});
+
+// per-food table
+const tbl = $('foodTable');
+const thead = el('thead'); const hr = el('tr');
+['Food', 'Bites/sips', 'Chews', 'Peak N', 'Avg °C', 'Min pH', 'kcal', 'P g', 'C g', 'F g', 'Sugar g', 'Na mg'].forEach(h => hr.append(el('th', '', h)));
+thead.append(hr); tbl.append(thead);
+const tb = el('tbody');
+KEYS.forEach(k => {
+  const f = FOODS[k], p = perFood[k]; const tr = el('tr');
+  const td0 = el('td'); const fn = el('span', 'fn'); const sw = el('i', 'sw'); sw.style.background = f.color; fn.append(sw, f.name); td0.append(fn); tr.append(td0);
+  [p.events, p.chews || '–', fmt0(p.peak), fmt1(p.tempSum / p.tempN), fmt2(p.minPH), fmt0(f.kcal), fmt1(f.P), fmt1(f.C), fmt1(f.F), fmt1(f.sugar), fmt0(f.sodium)].forEach(v => tr.append(el('td', '', String(v))));
+  tb.append(tr);
+});
+tbl.append(tb);
+const tf = el('tfoot'); const fr = el('tr');
+['Total', `${end.bites + end.sips}`, fmt0(end.chewsCum), '', '', '', fmt0(end.kcal), fmt1(end.P), fmt1(end.C), fmt1(end.Fg), fmt1(end.sugar), fmt0(end.sodium)].forEach(v => fr.append(el('td', '', v)));
+tf.append(fr); tbl.append(tf);
+
+// go
+frame(true);
+requestAnimationFrame(t => { last = t; loop(t); });
+})();
+</script>
+</body>
+</html>

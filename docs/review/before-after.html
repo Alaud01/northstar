@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Northstar redesign</title>
+<style>
+:root{--bg:#040A17;--bg2:#0A1630;--text:#EAF4FF;--muted:#8EA3C4;--primary:#7FD8FF;--outline:rgba(127,216,255,.22);--hair:rgba(127,216,255,.10)}
+@media (prefers-color-scheme: light){:root{--bg:#EEF4FA;--bg2:#DFEAF6;--text:#071430;--muted:#4B5F80;--primary:#0A86C8;--outline:rgba(14,120,190,.22);--hair:rgba(14,120,190,.12)}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:1240px;margin:0 auto;padding:28px 16px 56px}
+h1{font-size:28px;font-weight:600;letter-spacing:-.02em;margin:0 0 6px}
+.lede{color:var(--muted);margin:0 0 20px;max-width:760px}
+table{border-collapse:collapse;font-variant-numeric:tabular-nums;margin-bottom:8px}
+th,td{padding:6px 18px 6px 0;text-align:left;border-bottom:1px solid var(--hair)}
+thead th{color:var(--muted);font-weight:500;font-size:13px}
+tbody th{font-weight:500}
+td{font-weight:600}
+section{border-top:1px solid var(--outline);padding-top:22px;margin-top:28px}
+h2{font-size:19px;font-weight:600;margin:0 0 6px}
+.notes{color:var(--muted);margin:0 0 16px;padding-left:20px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+.pair.phone{grid-template-columns:repeat(2,minmax(0,360px))}
+figure{margin:0;min-width:0}
+figcaption{font-size:13px;font-weight:600;color:var(--muted);margin-bottom:8px}
+img{display:block;width:100%;height:auto;border:1px solid var(--outline);border-radius:12px}
+@media (max-width:760px){.pair,.pair.phone{grid-template-columns:1fr}}
+</style></head><body><main>
+<h1>Northstar dashboard: before and after</h1>
+<p class="lede">The redesign went through rounds of independent UI/UX review by two models. Each reviewer saw only its own past scores and issues. Below: review scores, then six of the biggest changes side by side.</p>
+<table><thead><tr><th></th><th>Claude Opus 5.5</th><th>GPT 6.2 Sol</th></tr></thead><tbody><tr><th>Round 1</th><td>0.74</td><td>0.77</td></tr><tr><th>Round 2</th><td>0.83</td><td>0.83</td></tr><tr><th>Round 3</th><td>0.88</td><td>0.85</td></tr><tr><th>Round 4</th><td>0.90</td><td>0.88</td></tr><tr><th>Round 5</th><td>0.91</td><td>0.90</td></tr><tr><th>Round 6</th><td>0.92</td><td>0.91</td></tr></tbody></table>
+
+<section>
+  <h2>First impression</h2>
+  <ul class="notes"><li>A plain-language headline and intro say what the product is and that this is a replay.</li><li>One lemon play button, the food being eaten, and calories so far are the three things you see first.</li><li>Sensor jargon in the header (“Molar 36 connected”, battery) replaced by a quiet “Replay mode” chip.</li></ul>
+  <div class="pair">
+    <figure><figcaption>Before · Original</figcaption><img src="before-after/first-before.png" alt="First impression, before"></figure>
+    <figure><figcaption>After</figcaption><img src="before-after/first-after.png" alt="First impression, after"></figure>
+  </div>
+</section>
+<section>
+  <h2>Food recognition</h2>
+  <ul class="notes"><li>“DETECTED · running match 37%” became a confidence label plus the model’s own scores.</li><li>Evidence builds up over bites, so the guess settles instead of flickering.</li><li>The actual food and its USDA record are shown separately from what the model heard.</li></ul>
+  <div class="pair">
+    <figure><figcaption>Before · Original</figcaption><img src="before-after/recog-before.png" alt="Food recognition, before"></figure>
+    <figure><figcaption>After</figcaption><img src="before-after/recog-after.png" alt="Food recognition, after"></figure>
+  </div>
+</section>
+<section>
+  <h2>Sensor readings in plain words</h2>
+  <ul class="notes"><li>“Oral pH 5.78 / Glucose 3.7 mmol/L / Ethanol 0.93 % v/v” became Acidity, Sweetness, Alcohol.</li><li>Each tile has a one-word status chip; only enamel risk uses the lemon alert colour.</li><li>Modelled readings are labelled as modelled.</li></ul>
+  <div class="pair">
+    <figure><figcaption>Before · Original</figcaption><img src="before-after/tiles-before.png" alt="Sensor readings in plain words, before"></figure>
+    <figure><figcaption>After</figcaption><img src="before-after/tiles-after.png" alt="Sensor readings in plain words, after"></figure>
+  </div>
+</section>
+<section>
+  <h2>Bite log</h2>
+  <ul class="notes"><li>A ten-column spreadsheet became a short, scannable list: food, bite number, calories.</li><li>Details sit on a second muted line; only the latest 5 show, with “Show all”.</li></ul>
+  <div class="pair">
+    <figure><figcaption>Before · Original</figcaption><img src="before-after/log-before.png" alt="Bite log, before"></figure>
+    <figure><figcaption>After</figcaption><img src="before-after/log-after.png" alt="Bite log, after"></figure>
+  </div>
+</section>
+<section>
+  <h2>Meal report</h2>
+  <ul class="notes"><li>Hidden until the meal ends, so it no longer spoils the replay (a live “so far” summary waits there instead).</li><li>Findings are written as plain sentences with one alert colour; goals like protein are not flagged.</li></ul>
+  <div class="pair">
+    <figure><figcaption>Before · Original</figcaption><img src="before-after/report-before.png" alt="Meal report, before"></figure>
+    <figure><figcaption>After</figcaption><img src="before-after/report-after.png" alt="Meal report, after"></figure>
+  </div>
+</section>
+<section>
+  <h2>Phone</h2>
+  <ul class="notes"><li>All three meals fit in one row; food recognition sits right under the player.</li><li>Readings collapse to the four most useful tiles, with “Show all”.</li><li>A sticky mini-player keeps play, seek and calories in reach while scrolling.</li></ul>
+  <div class="pair phone">
+    <figure><figcaption>Before · Round 1 (first phone pass)</figcaption><img src="before-after/phone-before.png" alt="Phone, before"></figure>
+    <figure><figcaption>After</figcaption><img src="before-after/phone-after.png" alt="Phone, after"></figure>
+  </div>
+</section>
+</main></body></html>
