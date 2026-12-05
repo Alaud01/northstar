@@ -101,3 +101,8 @@ bulk JSON releases.
 The pitch: acoustics alone gets you a 7× lift over chance. The product combines it
 with the chemistry channels (pH 2.5 plus sugar points to cola, ethanol points to beer)
 and the phone's context (time, location, past meals).
+
+## pressure/ — Force Touch trackpad pressure reader
+
+A small Swift tool that streams live trackpad pressure to the terminal. See
+[pressure/README.md](pressure/README.md). Build with `swiftc -O pressure/pressure.swift -o pressure/pressure`.

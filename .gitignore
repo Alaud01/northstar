@@ -4,3 +4,6 @@ data/raw/
 data/processed/audio/
 *.pyc
 .DS_Store
+
+# compiled Swift binary (rebuild with swiftc)
+pressure/pressure
